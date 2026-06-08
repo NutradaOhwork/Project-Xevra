@@ -59,18 +59,21 @@ Web server รันคู่กันบน `process.env.PORT || 3000`
 - ใช้ sliding window (±6 chars) หา Thai substring ที่ match dictionary ก่อนตัดสินว่าจะแทนหรือไม่
 - Logic: replace ้→็ เฉพาะเมื่อ substring+็ อยู่ใน maiTaikuSet AND substring+้ ไม่อยู่ใน maiThoSet (guard ป้องกัน false positive)
 
-### Commands: `services/commands.js`
+### Commands: `services/commands.js` + inline commands (ใน `index.js`)
 
 Bot รองรับ commands ที่ใช้ @mention โดยตรง (ไม่ต้อง reply):
 
-- **ทอยเต๋า**: รองรับ RPG dice notation `[N#][M]dS[+/-mod][kh/kl/dh/dl N][op N]`
+**จาก `services/commands.js`** — `parseAndExecute(rawText)` strips mentions + filler words แล้วลอง `executeCoin → executeDice → executeRandom → executeChoose` ตามลำดับ:
+- **ทอยเต๋า**: RPG dice notation `[N#][M]dS[+/-mod][kh/kl/dh/dl N][</>/<=/>=/= N]`
   - ตัวอย่าง: `ทอย 2d6+3`, `ทอย 4d6kh3`, `ทอย 3#d20>=15`, `ทอย โจมตี d20`
   - fallback Thai keywords: "ทอยเต๋า 6 หน้า", "ทอย 3 ลูก"
 - **เหรียญ**: "ทอยเหรียญ" / "หัวก้อย" → หัว/ก้อย
 - **สุ่มเลข**: "สุ่ม 1-100", "สุ่ม 50"
 - **เลือก**: "เลือก A หรือ B หรือ C", "ระหว่าง A กับ B", "อะไรดี X Y Z"
 
-`parseAndExecute(rawText)` strips mentions + filler words แล้วลอง `executeCoin → executeDice → executeRandom → executeChoose` ตามลำดับ
+**Inline commands (ใน `index.js`, ตรวจก่อน `parseAndExecute`):**
+- **Slot machine** (`slot`/`slots`/`สล็อต`): animate 3-reel slot ด้วย message editing loop — jackpot (ครบ 3)/pair/lose; ใช้ `await` loop + `setTimeout` สำหรับ animation delay
+- **TTS join/leave/voice**: ดูหัวข้อ TTS ด้านล่าง
 
 ### Web Server (ใน `index.js`)
 

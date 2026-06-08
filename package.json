@@ -1,7 +1,7 @@
 {
-  "name": "keyboard-fix-bot",
+  "name": "project-xevra",
   "version": "1.0.0",
-  "description": "Discord bot แปลงข้อความที่พิมพ์ผิด keyboard layout (ไทย ↔ อังกฤษ Kedmanee)",
+  "description": "Xevra — Discord bot for Thai/English keyboard layout correction, TTS, and community tools",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
