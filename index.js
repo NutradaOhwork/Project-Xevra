@@ -4,6 +4,11 @@ const { detectAndConvert } = require("./services/keyboard");
 const { parseAndExecute } = require("./services/commands");
 const { synthesize, setVoice, listVoices } = require("./services/tts");
 const {
+  chatWithXevra,
+  XevraChatBusyError,
+  XevraChatDisabledError,
+} = require("./services/xevraChat");
+const {
   joinVoiceChannel, createAudioPlayer, createAudioResource,
   AudioPlayerStatus, VoiceConnectionStatus, entersState, StreamType,
 } = require("@discordjs/voice");
@@ -23,6 +28,7 @@ const client = new Client({
     GatewayIntentBits.Guilds,
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent,
+    GatewayIntentBits.DirectMessages,
     GatewayIntentBits.GuildMessageReactions,
     GatewayIntentBits.GuildVoiceStates,
   ],
@@ -80,6 +86,72 @@ async function processQueue(session, guildId) {
   }
 }
 
+function getVoiceFacts(msg) {
+  if (!msg.guild) return "ไม่มีข้อมูล VC เพราะผู้ใช้กำลังคุยผ่าน DM";
+
+  const session = ttsSessions.get(msg.guild.id);
+  const memberVoiceChannel = msg.member?.voice?.channel;
+  const voiceChannel = session
+    ? msg.guild.channels.cache.get(session.voiceChannelId)
+    : memberVoiceChannel;
+
+  if (!voiceChannel?.members) {
+    return "Xevra ไม่ได้อยู่ใน VC และไม่มี VC ที่ตรวจสอบได้ในข้อความนี้";
+  }
+
+  const members = [...voiceChannel.members.values()];
+  const humanCount = members.filter((member) => !member.user.bot).length;
+  const botCount = members.filter((member) => member.user.bot).length;
+  const xevraInVoice = members.some((member) => member.user.id === client.user?.id);
+
+  return [
+    `voiceChannel=${voiceChannel.name || voiceChannel.id}`,
+    `humanCount=${humanCount}`,
+    `botCount=${botCount}`,
+    `totalCount=${members.length}`,
+    `xevraInVoice=${xevraInVoice}`,
+  ].join(" | ");
+}
+
+async function replyAsXevra(msg, body) {
+  if (!body) {
+    await msg.reply("เรียกเซฟร่าเหรอคะ~ มีอะไรอยากถามหรือคุยด้วยไหม");
+    return;
+  }
+
+  try {
+    await msg.channel.sendTyping();
+    const reply = await chatWithXevra({
+      guildId: msg.guild?.id,
+      channelId: msg.channelId,
+      userId: msg.author.id,
+      userMessage: body,
+      voiceContext: getVoiceFacts(msg),
+    });
+
+    if (!reply) {
+      await msg.reply("เซฟร่าขอคิดแป๊บนึงนะคะ...");
+      return;
+    }
+
+    await msg.reply(reply);
+    const session = ttsSessions.get(msg.guild?.id);
+    if (session && msg.guild) queueTTS(session, reply, msg.guild.id);
+  } catch (error) {
+    if (error instanceof XevraChatBusyError) {
+      await msg.reply("เดี๋ยวก่อนนะคะ เซฟร่ากำลังคิดอยู่~");
+      return;
+    }
+    if (error instanceof XevraChatDisabledError) {
+      await msg.reply("ตอนนี้ระบบคุยเล่นของเซฟร่ายังปิดอยู่ค่ะ");
+      return;
+    }
+
+    console.error("❌ Xevra chat error:", error);
+    await msg.reply("เซฟร่าระบบรวนนิดหน่อยค่ะ ลองถามใหม่อีกทีนะคะ");
+  }
+}
+
 // ออก VC อัตโนมัติเมื่อไม่มีคนเหลือ
 client.on("voiceStateUpdate", (oldState) => {
   const session = ttsSessions.get(oldState.guild.id);
@@ -96,7 +168,8 @@ client.on("voiceStateUpdate", (oldState) => {
 client.on("messageCreate", async (msg) => {
   if (msg.author.bot) return;
 
-  const isMentioned = msg.mentions.has(client.user);
+  const isDirectMessage = !msg.guild;
+  const isMentioned = isDirectMessage || msg.mentions.has(client.user);
 
   // auto-read ถ้าอยู่ใน TTS session channel และไม่ได้ mention บอท
   const session = ttsSessions.get(msg.guild?.id);
@@ -110,6 +183,19 @@ client.on("messageCreate", async (msg) => {
   if (!isMentioned) return;
 
   const body = msg.content.replace(/<@!?\d+>/g, "").trim();
+
+  // Reply ต่อข้อความของ Xevra = สนทนาต่อ ส่วน reply ข้อความของคนอื่นยังเป็น keyboard fix
+  if (msg.reference?.messageId) {
+    try {
+      const referencedMessage = await msg.channel.messages.fetch(msg.reference.messageId);
+      if (referencedMessage.author.id === client.user.id) {
+        await replyAsXevra(msg, body);
+        return;
+      }
+    } catch (err) {
+      console.error("❌ Xevra reply context error:", err);
+    }
+  }
 
   // ถ้าไม่ได้ reply → command
   if (!msg.reference) {
@@ -232,7 +318,7 @@ client.on("messageCreate", async (msg) => {
       await new Promise((r) => setTimeout(r, 1000));
       await msg.reply(commandResult);
     } else {
-      await msg.reply("ต้อง **reply** ข้อความที่อยากแปลก่อน แล้วค่อย @ฉันนะ 👀\nหรือใช้เว็บได้เลยที่ https://xevradotgpt.onrender.com");
+      await replyAsXevra(msg, body);
     }
     return;
   }
