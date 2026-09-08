@@ -1,10 +1,17 @@
 require("dotenv").config();
-const { Client, GatewayIntentBits, Partials } = require("discord.js");
+const {
+  Client,
+  GatewayIntentBits,
+  Partials,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
+} = require("discord.js");
 const { detectAndConvert } = require("./services/keyboard");
 const { parseAndExecute } = require("./services/commands");
 const { synthesize, setVoice, listVoices } = require("./services/tts");
 const {
   chatWithXevra,
+  setXevraChatEnabled,
   XevraChatBusyError,
   XevraChatDisabledError,
 } = require("./services/xevraChat");
@@ -35,6 +42,30 @@ const client = new Client({
   partials: [Partials.Message, Partials.Reaction, Partials.Channel],
 });
 
+const chatSlashCommand = new SlashCommandBuilder()
+  .setName("chat")
+  .setDescription("เปิดหรือปิดระบบโต้ตอบของ Xevra")
+  .addSubcommand((subcommand) => subcommand
+    .setName("on")
+    .setDescription("เปิดระบบโต้ตอบของเซฟร่า"))
+  .addSubcommand((subcommand) => subcommand
+    .setName("off")
+    .setDescription("ปิดระบบโต้ตอบของเซฟร่า"));
+
+async function registerSlashCommands() {
+  const guildId = process.env.XEVRA_COMMAND_GUILD_ID?.trim() || undefined;
+  const commands = await client.application.commands.fetch({ guildId, force: true });
+  const existingChatCommand = commands.find((command) => command.name === "chat");
+
+  if (existingChatCommand) {
+    await client.application.commands.edit(existingChatCommand.id, chatSlashCommand.toJSON(), guildId);
+  } else {
+    await client.application.commands.create(chatSlashCommand.toJSON(), guildId);
+  }
+
+  console.log(`✅ Registered /chat command (${guildId ? `guild ${guildId}` : "global"})`);
+}
+
 // Monitor connection state
 client.on("error", (err) => {
   console.error("❌ Client Error:", err.message);
@@ -53,9 +84,14 @@ client.on("shardDisconnect", (_, id) => {
   console.log(`❌ Shard ${id} disconnected`);
 });
 
-client.once("ready", () => {
+client.once("ready", async () => {
   console.log(`✅ Bot พร้อมแล้ว! logged in as ${client.user.tag}`);
   console.log(`🎯 Listening for messages...`);
+  try {
+    await registerSlashCommands();
+  } catch (err) {
+    console.error("❌ Slash command registration failed:", err.message);
+  }
 });
 
 client.on("shardError", console.error)
@@ -113,6 +149,33 @@ function getVoiceFacts(msg) {
   ].join(" | ");
 }
 
+function getSafeDisplayName(msg) {
+  const displayName = msg.member?.displayName
+    || msg.author.globalName
+    || msg.author.username
+    || "";
+
+  return String(displayName)
+    .replace(/[<>@\r\n]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80);
+}
+
+function personalizeGreeting(reply, msg, body) {
+  if (!/^(?:สวัสดี|หวัดดี|ดีจ้า|ฮัลโหล|ฮาย|ฮ๊าย|hello|hi|hey)/iu.test(body.trim())) {
+    return reply;
+  }
+
+  const displayName = getSafeDisplayName(msg);
+  if (!displayName || reply.includes(displayName)) return reply;
+
+  const greeting = reply.match(/^สวัสดี(?:ค่ะ|ครับ)?\s*~?\s*/iu);
+  if (!greeting) return reply;
+
+  return `${greeting[0]}${displayName} ${reply.slice(greeting[0].length)}`.trim();
+}
+
 async function replyAsXevra(msg, body) {
   if (!body) {
     await msg.reply("เรียกเซฟร่าเหรอคะ~ มีอะไรอยากถามหรือคุยด้วยไหม");
@@ -121,13 +184,14 @@ async function replyAsXevra(msg, body) {
 
   try {
     await msg.channel.sendTyping();
-    const reply = await chatWithXevra({
+    const rawReply = await chatWithXevra({
       guildId: msg.guild?.id,
       channelId: msg.channelId,
       userId: msg.author.id,
       userMessage: body,
       voiceContext: getVoiceFacts(msg),
     });
+    const reply = personalizeGreeting(rawReply, msg, body);
 
     if (!reply) {
       await msg.reply("เซฟร่าขอคิดแป๊บนึงนะคะ...");
@@ -183,6 +247,29 @@ client.on("messageCreate", async (msg) => {
   if (!isMentioned) return;
 
   const body = msg.content.replace(/<@!?\d+>/g, "").trim();
+
+  // Chat toggle: @Xevra chat on/off (เฉพาะผู้ดูแลเซิร์ฟเวอร์)
+  const chatToggle = body.match(/^chat\s+(on|off)$/i);
+  if (chatToggle) {
+    if (!msg.guild) {
+      await msg.reply("คำสั่งนี้ใช้ได้เฉพาะในเซิร์ฟเวอร์นะคะ");
+      return;
+    }
+
+    const canManageChat = msg.member?.permissions.has(PermissionFlagsBits.ManageGuild)
+      || msg.member?.permissions.has(PermissionFlagsBits.Administrator);
+    if (!canManageChat) {
+      await msg.reply("คำสั่งนี้ให้ผู้ดูแลเซิร์ฟเวอร์ใช้เท่านั้นค่ะ");
+      return;
+    }
+
+    const enabled = chatToggle[1].toLowerCase() === "on";
+    setXevraChatEnabled(msg.guild.id, enabled);
+    await msg.reply(enabled
+      ? "เปิดระบบโต้ตอบของเซฟร่าแล้วค่ะ~"
+      : "ปิดระบบโต้ตอบของเซฟร่าแล้วค่ะ");
+    return;
+  }
 
   // Reply ต่อข้อความของ Xevra = สนทนาต่อ ส่วน reply ข้อความของคนอื่นยังเป็น keyboard fix
   if (msg.reference?.messageId) {
@@ -349,6 +436,34 @@ client.on("messageCreate", async (msg) => {
     console.error("❌ Error:", err);
     await msg.reply("เกิดข้อผิดพลาดบางอย่าง ลองใหม่นะ 😅");
   }
+});
+
+client.on("interactionCreate", async (interaction) => {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== "chat") return;
+
+  if (!interaction.inGuild()) {
+    await interaction.reply({
+      content: "คำสั่งนี้ใช้ได้เฉพาะในเซิร์ฟเวอร์นะคะ",
+      ephemeral: true,
+    });
+    return;
+  }
+
+  const canManageChat = interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)
+    || interaction.memberPermissions?.has(PermissionFlagsBits.Administrator);
+  if (!canManageChat) {
+    await interaction.reply({
+      content: "คำสั่งนี้ให้ผู้ดูแลเซิร์ฟเวอร์ใช้เท่านั้นค่ะ",
+      ephemeral: true,
+    });
+    return;
+  }
+
+  const enabled = interaction.options.getSubcommand() === "on";
+  setXevraChatEnabled(interaction.guildId, enabled);
+  await interaction.reply(enabled
+    ? "เปิดระบบโต้ตอบของเซฟร่าแล้วค่ะ~"
+    : "ปิดระบบโต้ตอบของเซฟร่าแล้วค่ะ");
 });
 
 // 👁️‍🗨️ react to translate

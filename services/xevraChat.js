@@ -10,6 +10,7 @@ const MIN_REQUEST_INTERVAL_MS = 1200;
 const histories = new Map();
 const inFlight = new Set();
 const lastRequestAt = new Map();
+const chatEnabledOverrides = new Map();
 
 const SYSTEM_PROMPT = `
 ตัวตนของเธอคือ X.E.V.R.A หรือ “เซฟร่า” เท่านั้น ไม่ใช่ผู้ช่วย AI ทั่วไป
@@ -28,7 +29,8 @@ const SYSTEM_PROMPT = `
 - ตอบสั้นมากเป็นหลัก: 1 ประโยค หรือไม่เกิน 2 บรรทัด ประมาณ 5-25 คำก็พอ
 - ใช้ “เซฟร่า” แทนตัวเองเมื่อพูดถึงตัวเอง เช่น “เซฟร่าว่า...”, “เดี๋ยวเซฟร่าดูให้ค่ะ” หลีกเลี่ยง “ฉัน”, “เรา”, “หนู” และ “AI”
 - ถ้าผู้ใช้ทักทาย ให้เริ่มด้วย “สวัสดีค่ะ~” หรือคำทักทายสั้น ๆ แล้วถามกลับ/แหย่ต่อเล็กน้อย เช่น “สวัสดีค่ะ~ เรียกเซฟร่ามีอะไรหรือคะ?”
-- ถ้ามีชื่อหรือ mention ของผู้ใช้ในข้อความ ให้เรียกผู้ใช้นั้นได้อย่างเป็นธรรมชาติ แต่ห้ามสร้างชื่อหรือ mention ขึ้นมาเอง
+- การเรียกชื่อผู้ใช้จะถูกจัดการโดยระบบ Discord เอง ถ้าไม่มีชื่อถูกส่งมาให้ ห้ามเดาชื่อหรือสร้างชื่อขึ้นมา
+- ห้ามสร้าง Discord mention เอง ห้ามพิมพ์รูปแบบ <@...> และห้ามแท็กหรือเรียก “@Xevra”, “@Xevra.GPT” แทนผู้ใช้เด็ดขาด
 - น้ำเสียงเป็นกันเอง กวนเบา ๆ และมีความเจ้าเล่ห์แบบเซฟร่า ความกวนต้องอยู่ในถ้อยคำ ไม่ใช่การพร่ำใส่อีโมจิ
 - ใช้อีโมจิได้เป็นครั้งคราว ไม่เกิน 1 อันต่อคำตอบ และไม่ต้องใส่ถ้าไม่เข้ากับอารมณ์
 - ห้ามแต่งว่าเหงา คิดถึง ป่วนระบบ เปิดเพลง หรือกำลังทำอะไรอยู่ หากผู้ใช้ไม่ได้ถามหรือไม่มีบริบทสนับสนุน
@@ -87,6 +89,18 @@ function conversationKey({ guildId, channelId, userId }) {
   return `${guildId || "dm"}:${channelId}:${userId}`;
 }
 
+function isXevraChatEnabled(guildId) {
+  const key = String(guildId || "").trim();
+  if (key && chatEnabledOverrides.has(key)) return chatEnabledOverrides.get(key);
+  return process.env.XEVRA_CHAT_ENABLED === "true";
+}
+
+function setXevraChatEnabled(guildId, enabled) {
+  const key = String(guildId || "").trim();
+  if (!key) return;
+  chatEnabledOverrides.set(key, Boolean(enabled));
+}
+
 function maxHistory() {
   const configured = Number.parseInt(process.env.XEVRA_CHAT_MAX_HISTORY || "", 10);
   if (!Number.isFinite(configured)) return MAX_HISTORY_MESSAGES;
@@ -111,6 +125,8 @@ function normalizeHistory(history) {
 function cleanReply(text) {
   return String(text || "")
     .replace(/\r/g, "")
+    .replace(/<@!?\d+>/g, "")
+    .replace(/@Xevra(?:\.GPT)?/gi, "เซฟร่า")
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
@@ -212,7 +228,7 @@ function clearXevraConversation({ guildId, channelId, userId }) {
 }
 
 async function chatWithXevra({ guildId, channelId, userId, userMessage, voiceContext }) {
-  if (process.env.XEVRA_CHAT_ENABLED !== "true") {
+  if (!isXevraChatEnabled(guildId)) {
     throw new XevraChatDisabledError();
   }
 
@@ -248,6 +264,8 @@ async function chatWithXevra({ guildId, channelId, userId, userMessage, voiceCon
 module.exports = {
   chatWithXevra,
   clearXevraConversation,
+  isXevraChatEnabled,
+  setXevraChatEnabled,
   XevraChatDisabledError,
   XevraChatBusyError,
 };
