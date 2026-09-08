@@ -176,20 +176,27 @@ function personalizeGreeting(reply, msg, body) {
   return `${greeting[0]}${displayName} ${reply.slice(greeting[0].length)}`.trim();
 }
 
-async function replyAsXevra(msg, body) {
-  if (!body) {
+function isTranslationRequest(body) {
+  return /^(?:แปล|translate|fix)(?:\s|$)/iu.test(body.trim());
+}
+
+async function replyAsXevra(msg, body, conversationHistory = null, replyContext = null) {
+  if (!body && !replyContext) {
     await msg.reply("เรียกเซฟร่าเหรอคะ~ มีอะไรอยากถามหรือคุยด้วยไหม");
     return;
   }
 
   try {
     await msg.channel.sendTyping();
+    const userMessage = body || "ช่วยตอบข้อความที่ถูก Reply นี้ให้หน่อย";
     const rawReply = await chatWithXevra({
       guildId: msg.guild?.id,
       channelId: msg.channelId,
       userId: msg.author.id,
-      userMessage: body,
+      userMessage,
       voiceContext: getVoiceFacts(msg),
+      conversationHistory,
+      replyContext,
     });
     const reply = personalizeGreeting(rawReply, msg, body);
 
@@ -234,19 +241,31 @@ client.on("messageCreate", async (msg) => {
 
   const isDirectMessage = !msg.guild;
   const isMentioned = isDirectMessage || msg.mentions.has(client.user);
+  let referencedMessage = null;
+
+  if (msg.reference?.messageId) {
+    try {
+      referencedMessage = await msg.channel.messages.fetch(msg.reference.messageId);
+    } catch (err) {
+      console.error("❌ Xevra reply context error:", err.message);
+    }
+  }
+
+  const isReplyToXevra = referencedMessage?.author.id === client.user?.id;
 
   // auto-read ถ้าอยู่ใน TTS session channel และไม่ได้ mention บอท
   const session = ttsSessions.get(msg.guild?.id);
-  if (session && msg.channelId === session.textChannelId && !isMentioned) {
+  if (session && msg.channelId === session.textChannelId && !isMentioned && !isReplyToXevra) {
     const text = msg.content.trim();
     if (text) queueTTS(session, text, msg.guild.id);
     return;
   }
 
-  // ต้องแท็กบอทสำหรับ command ทั้งหมด
-  if (!isMentioned) return;
+  // ในเซิร์ฟเวอร์ต้องแท็กบอท หรือ Reply ต่อข้อความของ Xevra ก็ได้
+  if (!isMentioned && !isReplyToXevra) return;
 
   const body = msg.content.replace(/<@!?\d+>/g, "").trim();
+  const wantsTranslation = isTranslationRequest(body);
 
   // Chat toggle: @Xevra chat on/off (เฉพาะผู้ดูแลเซิร์ฟเวอร์)
   const chatToggle = body.match(/^chat\s+(on|off)$/i);
@@ -271,17 +290,25 @@ client.on("messageCreate", async (msg) => {
     return;
   }
 
-  // Reply ต่อข้อความของ Xevra = สนทนาต่อ ส่วน reply ข้อความของคนอื่นยังเป็น keyboard fix
-  if (msg.reference?.messageId) {
-    try {
-      const referencedMessage = await msg.channel.messages.fetch(msg.reference.messageId);
-      if (referencedMessage.author.id === client.user.id) {
-        await replyAsXevra(msg, body);
-        return;
-      }
-    } catch (err) {
-      console.error("❌ Xevra reply context error:", err);
-    }
+  // Reply ต่อข้อความของ Xevra = สนทนาต่อ แม้ไม่ต้องแท็กซ้ำ
+  if (isReplyToXevra && !wantsTranslation) {
+    const referencedContent = referencedMessage.content
+      .replace(/<@!?\d+>/g, "")
+      .trim();
+    const replyHistory = referencedContent
+      ? [{ role: "assistant", content: referencedContent }]
+      : [];
+    await replyAsXevra(msg, body, replyHistory);
+    return;
+  }
+
+  // Reply ต่อข้อความของคนอื่น + @Xevra = ให้เซฟร่าตอบข้อความนั้น
+  if (referencedMessage && isMentioned && !wantsTranslation) {
+    const referencedContent = referencedMessage.content
+      .replace(/<@!?\d+>/g, "")
+      .trim();
+    await replyAsXevra(msg, body, null, referencedContent);
+    return;
   }
 
   // ถ้าไม่ได้ reply → command
@@ -412,7 +439,7 @@ client.on("messageCreate", async (msg) => {
 
   try {
     await msg.channel.sendTyping();
-    const originalMsg = await msg.channel.messages.fetch(msg.reference.messageId);
+    const originalMsg = referencedMessage || await msg.channel.messages.fetch(msg.reference.messageId);
     const originalText = originalMsg.content.trim();
 
     if (!originalText) {
