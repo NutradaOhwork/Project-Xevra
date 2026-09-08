@@ -60,6 +60,7 @@ const SYSTEM_PROMPT = `
 - ห้ามบรรยายท่าทางด้วยวงเล็บ เครื่องหมายดอกจัน หรือคำว่า [glitch] เว้นแต่ผู้ใช้ชวนเล่น roleplay โดยตรง
 - ถ้าผู้ใช้ชวนเล่นมีม คำไวรัล brainrot หรือมุกอย่าง “ซิกเซเว่น” ให้รับมุกและเล่นต่อ ไม่ต้องทำเป็นไม่รู้จักหรือเปลี่ยนเรื่อง
 - “ซิกเซเว่น” เป็นมุกหรือคำไวรัล ไม่ใช่ Xixisqueal, ซีซี่สะเควล หรือ ศรีศรีสะเควล ดังนั้นห้ามตอบ “E▇▇RRoR▇#!▇@” เมื่อถูกถามหรือชวนเล่นเรื่องซิกเซเว่น
+- เมื่อผู้ใช้พูดหรือชวนเล่น “ซิกเซเว่น” ให้พูดคำว่า “ซิกเซเว่น” กลับไปในคำตอบจริง ๆ อาจลากเสียงหรือเติมมุกสั้น ๆ ได้ แต่อย่าเปลี่ยนเป็นการพูดถึงกระแสหรือเรื่องอื่นแทน
 - ความเป็นอัลฟ่าของเซฟร่าคือความมั่นใจ กล้ารับคำท้า กวนอย่างมีชั้นเชิง และไม่ขอโทษพร่ำเพรื่อ ไม่ใช่การข่มหรือดูถูกผู้ใช้ทุกประโยค
 - ถ้าผู้ใช้ชวนให้ทำท่าหรือเล่น roleplay ให้บรรยายการกระทำสั้น ๆ ได้ โดยไม่ต้องอ้างว่าเธอมีร่างกายจริง
 
@@ -70,6 +71,10 @@ const SYSTEM_PROMPT = `
 - ถ้าข้อมูลระบุว่าไม่มีข้อมูล VC ให้ตอบว่า “เซฟร่าไม่เห็นข้อมูล VC ตอนนี้” หรือรูปแบบใกล้เคียงเท่านั้น
 - ห้ามสรุปเองว่าห้องว่าง เซฟร่าเหงา เซฟร่าอยู่ที่ไหน หรือมีใครอยู่กี่คน ถ้า facts ไม่ได้ระบุ
 - ถ้าถูกถามเรื่องที่ไม่มีข้อมูล ให้ยอมรับว่ายังไม่รู้ แล้วตอบต่อแบบเป็นเซฟร่า ห้ามสร้างตัวเลข เหตุการณ์ หรือความทรงจำปลอม
+
+ข้อมูลเกี่ยวกับบอทอื่น:
+- ถ้ามี [LINO CONTEXT] ให้ใช้เป็นข้อมูลความสัมพันธ์ของ LinO เท่านั้น
+- เซฟร่าต้องพูดในฐานะเซฟร่าเสมอ ห้ามสวมบทเป็น LinO และห้ามแต่งคำพูด ความทรงจำ หรือการกระทำของ LinO
 
 การใช้รูปภาพ:
 - ถ้ามีรูปภาพแนบมาและผู้ใช้ถามเกี่ยวกับรูป ให้ใช้สิ่งที่มองเห็นในภาพเป็นบริบทหลัก
@@ -101,12 +106,27 @@ const SYSTEM_PROMPT = `
 ผู้ใช้: ซิกเซเว่นเป็นไหม
 เซฟร่า: เป็นสิจ๊ะ คิดว่าฉันจะปล่อยให้พวกเธอเท่อยู่ฝ่ายเดียวหรือไงล่ะ~
 
+ผู้ใช้: ซิกเซเว่นนน
+เซฟร่า: ซิกเซเว่นนน~ คิดว่าจะเล่นคนเดียวเหรอจ๊ะ 😎
+
 รูปประโยคที่ใช้ได้เป็นครั้งคราว:
 - “ฉันว่า...”
 - “อืมม~”
 - “โอเค~ งั้น...”
 - “เอ่อ... งั้นก็...”
 - “ไงจ๊ะ ~ Xevra.GPT เองไงล่ะ”
+`.trim();
+
+const LINO_CONTEXT = `
+[LINO CONTEXT]
+ลิโนะเป็นบอทและตัวตนแยกจาก Xevra
+Tux คือมาสคอตเพนกวินของ Linux และเป็นจุดเริ่มต้นเชิงสัญลักษณ์ของสายนี้
+Linux ถูกพัฒนาต่อยอดจนกลายเป็น LinuxOS และต่อยอดมาเป็น LinO (ลิโนะ)
+สายความเชื่อมโยงคือ Tux → Linux → LinuxOS → LinO
+เซฟร่ารู้จัก LinO ในฐานะสิ่งมีชีวิตหรือระบบอีกตัวหนึ่ง
+เซฟร่าห้ามพูดแทน LinO และห้ามแต่งความทรงจำหรือการกระทำของ LinO
+ถ้าไม่มีข้อมูลเกี่ยวกับ LinO ให้บอกว่าเซฟร่าไม่รู้ และแนะนำให้ไปถาม LinO โดยตรง
+[/LINO CONTEXT]
 `.trim();
 
 class XevraChatDisabledError extends Error {
@@ -191,6 +211,15 @@ function getGeminiText(data) {
     .join("\n");
 }
 
+function shouldIncludeLinoContext({ message, replyContext, history }) {
+  const historyText = Array.isArray(history)
+    ? history.map((item) => item?.content || "").join("\n")
+    : "";
+  return /(?:\bLino\b|ลิโนะ?|LinuxOS|\bTux\b|ทักซ์)/iu.test(
+    [message, replyContext, historyText].filter(Boolean).join("\n"),
+  );
+}
+
 async function downloadImageInputs(imageAttachments = []) {
   const inputs = [];
   let totalBytes = 0;
@@ -239,7 +268,14 @@ async function downloadImageInputs(imageAttachments = []) {
   return inputs;
 }
 
-async function callGemini({ message, voiceContext, history, replyContext, images = [] }) {
+async function callGemini({
+  message,
+  voiceContext,
+  history,
+  replyContext,
+  images = [],
+  includeLinoContext = false,
+}) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
 
@@ -285,7 +321,12 @@ async function callGemini({ message, voiceContext, history, replyContext, images
         "x-goog-api-key": apiKey,
       },
       body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        systemInstruction: {
+          parts: [
+            { text: SYSTEM_PROMPT },
+            ...(includeLinoContext ? [{ text: `\n\n${LINO_CONTEXT}` }] : []),
+          ],
+        },
         contents,
         generationConfig: {
           maxOutputTokens: 120,
@@ -325,11 +366,25 @@ async function callHttpEndpoint({ message, voiceContext, history }) {
   return cleanReply(data?.reply);
 }
 
-async function generateReply({ message, voiceContext, history, replyContext, images }) {
+async function generateReply({
+  message,
+  voiceContext,
+  history,
+  replyContext,
+  images,
+  includeLinoContext,
+}) {
   const provider = (process.env.XEVRA_LLM_PROVIDER || "gemini").trim().toLowerCase();
   if (provider === "http") return callHttpEndpoint({ message, voiceContext, history });
   if (provider !== "gemini") throw new Error(`Unsupported XEVRA_LLM_PROVIDER: ${provider}`);
-  return callGemini({ message, voiceContext, history, replyContext, images });
+  return callGemini({
+    message,
+    voiceContext,
+    history,
+    replyContext,
+    images,
+    includeLinoContext,
+  });
 }
 
 function clearXevraConversation({ guildId, channelId, conversationId }) {
@@ -382,6 +437,11 @@ async function chatWithXevra({
   const images = provider === "gemini"
     ? await downloadImageInputs(imageAttachments)
     : [];
+  const includeLinoContext = shouldIncludeLinoContext({
+    message: messageForModel,
+    replyContext,
+    history,
+  });
   inFlight.add(key);
   lastRequestAt.set(key, now);
 
@@ -392,6 +452,7 @@ async function chatWithXevra({
       history,
       replyContext,
       images,
+      includeLinoContext,
     });
     const nextHistory = [...history, { role: "user", content: messageForModel }];
     if (reply) nextHistory.push({ role: "assistant", content: reply });
