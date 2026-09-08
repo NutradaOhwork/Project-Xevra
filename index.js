@@ -20,6 +20,9 @@ const {
   AudioPlayerStatus, VoiceConnectionStatus, entersState, StreamType,
 } = require("@discordjs/voice");
 
+const TEXT_XEVRA_ALIAS_REGEX = /(^|\s)@xevra(?:\.gpt)?(?=$|[\s,!?])/iu;
+const TEXT_XEVRA_ALIAS_GLOBAL_REGEX = /(^|\s)@xevra(?:\.gpt)?(?=$|[\s,!?])/giu;
+
 // Debug: Show environment
 console.log("🔍 Environment Check:");
 console.log(`  BOT_TOKEN: ${process.env.BOT_TOKEN ? "✅ Found" : "❌ MISSING"}`);
@@ -162,6 +165,38 @@ function getSafeDisplayName(msg) {
     .slice(0, 80);
 }
 
+function getImageAttachments(message) {
+  const attachments = message?.attachments
+    ? [...message.attachments.values()]
+    : [];
+
+  return attachments
+    .filter((attachment) => {
+      const contentType = String(attachment.contentType || "").toLowerCase();
+      const name = String(attachment.name || attachment.url || "");
+      return contentType.startsWith("image/")
+        || /\.(?:png|jpe?g|webp|heic|heif|gif|avif)(?:\?|$)/i.test(name);
+    })
+    .slice(0, 3)
+    .map((attachment) => ({
+      url: attachment.url,
+      contentType: attachment.contentType,
+      size: attachment.size,
+    }));
+}
+
+function mergeImageAttachmentLists(...lists) {
+  const seen = new Set();
+  return lists
+    .flat()
+    .filter((attachment) => {
+      if (!attachment?.url || seen.has(attachment.url)) return false;
+      seen.add(attachment.url);
+      return true;
+    })
+    .slice(0, 3);
+}
+
 function personalizeGreeting(reply, msg, body) {
   if (!/^(?:สวัสดี|หวัดดี|ดีจ้า|ฮัลโหล|ฮาย|ฮ๊าย|hello|hi|hey)/iu.test(body.trim())) {
     return reply;
@@ -178,6 +213,27 @@ function personalizeGreeting(reply, msg, body) {
 
 function isTranslationRequest(body) {
   return /^(?:แปล|translate|fix)(?:\s|$)/iu.test(body.trim());
+}
+
+const XEVRA_REACTION_RULES = [
+  { pattern: /ซิกเซเว่น|brainrot|อัลฟ่า/iu, emoji: "😎" },
+  { pattern: /555+|ฮ่า|ตลก|ขำ/iu, emoji: "😂" },
+  { pattern: /หลอน|กลัว|สยอง|ผี/iu, emoji: "💀" },
+  { pattern: /โถ่|ไม่ได้|ใช้ไม่ได้|งอน|หงุดหงิด/iu, emoji: "🙄" },
+  { pattern: /ขอบคุณ|ขอบใจ|รัก|น่ารัก/iu, emoji: "🖤" },
+  { pattern: /ทำไม|อะไร|เหรอ|ไหม|กี่/iu, emoji: "🤔" },
+];
+
+async function reactAsXevra(msg, body) {
+  const source = body || "";
+  const reaction = XEVRA_REACTION_RULES.find((rule) => rule.pattern.test(source))?.emoji;
+  if (!reaction) return;
+
+  try {
+    await msg.react(reaction);
+  } catch (error) {
+    console.warn("⚠️ Xevra reaction unavailable:", error.message);
+  }
 }
 
 function cleanConversationContent(content) {
@@ -204,6 +260,7 @@ async function getConversationContext(startMessage) {
   const history = [];
   const visited = new Set();
   let current = startMessage;
+  let rootMessage = startMessage;
   let conversationId = startMessage?.id || null;
 
   // จำกัดความลึกเพื่อไม่ให้ Reply chain ยาวผิดปกติทำให้บอทเรียก Discord API รัว ๆ
@@ -211,6 +268,7 @@ async function getConversationContext(startMessage) {
     if (!current.id || visited.has(current.id)) break;
     visited.add(current.id);
     conversationId = current.id;
+    rootMessage = current;
 
     const entry = getConversationHistoryEntry(current);
     if (entry) history.unshift(entry);
@@ -226,7 +284,11 @@ async function getConversationContext(startMessage) {
     }
   }
 
-  return { conversationId, history };
+  return {
+    conversationId,
+    history,
+    rootImageAttachments: getImageAttachments(rootMessage),
+  };
 }
 
 async function replyAsXevra(
@@ -235,21 +297,25 @@ async function replyAsXevra(
   conversationHistory = null,
   replyContext = null,
   conversationId = null,
+  imageAttachments = [],
 ) {
-  if (!body && !replyContext) {
+  if (!body && !replyContext && imageAttachments.length === 0) {
     await msg.reply("เรียกเซฟร่าเหรอคะ~ มีอะไรอยากถามหรือคุยด้วยไหม");
     return;
   }
 
   try {
     await msg.channel.sendTyping();
-    const userMessage = body || "ช่วยตอบข้อความที่ถูก Reply นี้ให้หน่อย";
+    const userMessage = body || (imageAttachments.length > 0
+      ? "ช่วยดูรูปภาพที่แนบมานี้ให้หน่อย"
+      : "ช่วยตอบข้อความที่ถูก Reply นี้ให้หน่อย");
     const rawReply = await chatWithXevra({
       guildId: msg.guild?.id,
       channelId: msg.channelId,
       userId: msg.author.id,
       conversationId,
       speakerName: getSafeDisplayName(msg),
+      imageAttachments,
       userMessage,
       voiceContext: getVoiceFacts(msg),
       conversationHistory,
@@ -263,6 +329,7 @@ async function replyAsXevra(
     }
 
     await msg.reply(reply);
+    await reactAsXevra(msg, body);
     const session = ttsSessions.get(msg.guild?.id);
     if (session && msg.guild) queueTTS(session, reply, msg.guild.id);
   } catch (error) {
@@ -297,7 +364,8 @@ client.on("messageCreate", async (msg) => {
   if (msg.author.bot) return;
 
   const isDirectMessage = !msg.guild;
-  const isMentioned = isDirectMessage || msg.mentions.has(client.user);
+  const hasTextXevraAlias = TEXT_XEVRA_ALIAS_REGEX.test(msg.content);
+  const isMentioned = isDirectMessage || msg.mentions.has(client.user) || hasTextXevraAlias;
   let referencedMessage = null;
 
   if (msg.reference?.messageId) {
@@ -321,7 +389,10 @@ client.on("messageCreate", async (msg) => {
   // ในเซิร์ฟเวอร์ต้องแท็กบอท หรือ Reply ต่อข้อความของ Xevra ก็ได้
   if (!isMentioned && !isReplyToXevra) return;
 
-  const body = msg.content.replace(/<@!?\d+>/g, "").trim();
+  const body = msg.content
+    .replace(/<@!?\d+>/g, "")
+    .replace(TEXT_XEVRA_ALIAS_GLOBAL_REGEX, "$1")
+    .trim();
   const wantsTranslation = isTranslationRequest(body);
 
   // Chat toggle: @Xevra chat on/off (เฉพาะผู้ดูแลเซิร์ฟเวอร์)
@@ -357,6 +428,10 @@ client.on("messageCreate", async (msg) => {
       conversation.history,
       referencedContent,
       conversation.conversationId,
+      mergeImageAttachmentLists(
+        getImageAttachments(msg),
+        conversation.rootImageAttachments,
+      ),
     );
     return;
   }
@@ -371,6 +446,11 @@ client.on("messageCreate", async (msg) => {
       conversation.history,
       referencedContent,
       conversation.conversationId,
+      mergeImageAttachmentLists(
+        getImageAttachments(msg),
+        getImageAttachments(referencedMessage),
+        conversation.rootImageAttachments,
+      ),
     );
     return;
   }
@@ -496,7 +576,7 @@ client.on("messageCreate", async (msg) => {
       await new Promise((r) => setTimeout(r, 1000));
       await msg.reply(commandResult);
     } else {
-      await replyAsXevra(msg, body, null, null, msg.id);
+      await replyAsXevra(msg, body, null, null, msg.id, getImageAttachments(msg));
     }
     return;
   }

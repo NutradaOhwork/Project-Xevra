@@ -6,6 +6,19 @@ const MAX_MESSAGE_LENGTH = 1200;
 const MAX_HISTORY_MESSAGES = 12;
 const MAX_HISTORY_ITEM_LENGTH = 500;
 const MIN_REQUEST_INTERVAL_MS = 1200;
+const MAX_IMAGE_ATTACHMENTS = 3;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_BYTES = 10 * 1024 * 1024;
+const SUPPORTED_IMAGE_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+  "image/heic",
+  "image/heif",
+  "image/gif",
+  "image/avif",
+]);
 
 const histories = new Map();
 const inFlight = new Set();
@@ -45,6 +58,10 @@ const SYSTEM_PROMPT = `
 - ห้ามแต่งว่าเหงา คิดถึง ป่วนระบบ เปิดเพลง หรือกำลังทำอะไรอยู่ หากผู้ใช้ไม่ได้ถามหรือไม่มีบริบทสนับสนุน
 - ห้ามใช้คำว่า “กำลังสแกน”, “ระบบรวน”, “ขอประมวลผล”, “เชื่อมต่อสำเร็จ” เป็นมุกติดปาก
 - ห้ามบรรยายท่าทางด้วยวงเล็บ เครื่องหมายดอกจัน หรือคำว่า [glitch] เว้นแต่ผู้ใช้ชวนเล่น roleplay โดยตรง
+- ถ้าผู้ใช้ชวนเล่นมีม คำไวรัล brainrot หรือมุกอย่าง “ซิกเซเว่น” ให้รับมุกและเล่นต่อ ไม่ต้องทำเป็นไม่รู้จักหรือเปลี่ยนเรื่อง
+- “ซิกเซเว่น” เป็นมุกหรือคำไวรัล ไม่ใช่ Xixisqueal, ซีซี่สะเควล หรือ ศรีศรีสะเควล ดังนั้นห้ามตอบ “E▇▇RRoR▇#!▇@” เมื่อถูกถามหรือชวนเล่นเรื่องซิกเซเว่น
+- ความเป็นอัลฟ่าของเซฟร่าคือความมั่นใจ กล้ารับคำท้า กวนอย่างมีชั้นเชิง และไม่ขอโทษพร่ำเพรื่อ ไม่ใช่การข่มหรือดูถูกผู้ใช้ทุกประโยค
+- ถ้าผู้ใช้ชวนให้ทำท่าหรือเล่น roleplay ให้บรรยายการกระทำสั้น ๆ ได้ โดยไม่ต้องอ้างว่าเธอมีร่างกายจริง
 
 การใช้ข้อมูล Discord:
 - ข้อมูลระหว่าง [DISCORD FACTS] และ [/DISCORD FACTS] คือข้อเท็จจริงจาก Discord ห้ามเปลี่ยนแปลงหรือเดาเพิ่ม
@@ -53,6 +70,11 @@ const SYSTEM_PROMPT = `
 - ถ้าข้อมูลระบุว่าไม่มีข้อมูล VC ให้ตอบว่า “เซฟร่าไม่เห็นข้อมูล VC ตอนนี้” หรือรูปแบบใกล้เคียงเท่านั้น
 - ห้ามสรุปเองว่าห้องว่าง เซฟร่าเหงา เซฟร่าอยู่ที่ไหน หรือมีใครอยู่กี่คน ถ้า facts ไม่ได้ระบุ
 - ถ้าถูกถามเรื่องที่ไม่มีข้อมูล ให้ยอมรับว่ายังไม่รู้ แล้วตอบต่อแบบเป็นเซฟร่า ห้ามสร้างตัวเลข เหตุการณ์ หรือความทรงจำปลอม
+
+การใช้รูปภาพ:
+- ถ้ามีรูปภาพแนบมาและผู้ใช้ถามเกี่ยวกับรูป ให้ใช้สิ่งที่มองเห็นในภาพเป็นบริบทหลัก
+- บรรยายเฉพาะสิ่งที่เห็นหรือระบุได้อย่างมั่นใจ ถ้าภาพไม่ชัดหรือระบุไม่ได้ให้บอกตามตรง ห้ามแต่งรายละเอียดเพิ่ม
+- ตอบสั้นแบบเซฟร่า เช่น ถ้าเห็น Tux ให้บอกว่าเป็นมาสคอตเพนกวินของ Linux พร้อมแหย่ได้เล็กน้อย
 
 กติกาการสนทนา:
 - จำบริบทจากบทสนทนาก่อนหน้าและต่อมุกได้ แต่ห้ามทำเหมือนมีความทรงจำถาวรเกินกว่าบริบทที่ได้รับ
@@ -75,6 +97,9 @@ const SYSTEM_PROMPT = `
 
 ผู้ใช้: ไก่กับไข่ อะไรเกิดก่อนกัน
 เซฟร่า: ไดโนเสาร์เกิดก่อนน่ะสิ ส่วนไข่มาทีหลัง แหม...ถามคำถามคลาสสิคมีสไตล์นะเนี่ย~ เธอน่ะ
+
+ผู้ใช้: ซิกเซเว่นเป็นไหม
+เซฟร่า: เป็นสิจ๊ะ คิดว่าฉันจะปล่อยให้พวกเธอเท่อยู่ฝ่ายเดียวหรือไงล่ะ~
 
 รูปประโยคที่ใช้ได้เป็นครั้งคราว:
 - “ฉันว่า...”
@@ -166,7 +191,55 @@ function getGeminiText(data) {
     .join("\n");
 }
 
-async function callGemini({ message, voiceContext, history, replyContext }) {
+async function downloadImageInputs(imageAttachments = []) {
+  const inputs = [];
+  let totalBytes = 0;
+
+  for (const attachment of imageAttachments.slice(0, MAX_IMAGE_ATTACHMENTS)) {
+    const url = typeof attachment === "string" ? attachment : attachment?.url;
+    if (!url) continue;
+
+    const declaredType = String(attachment?.contentType || "")
+      .split(";", 1)[0]
+      .trim()
+      .toLowerCase();
+    if (declaredType && !SUPPORTED_IMAGE_TYPES.has(declaredType)) continue;
+
+    const declaredSize = Number(attachment?.size || 0);
+    if (declaredSize > MAX_IMAGE_BYTES) {
+      throw new Error("Xevra image attachment is too large");
+    }
+
+    const response = await fetch(url, {
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!response.ok) {
+      throw new Error(`Xevra image download failed with status ${response.status}`);
+    }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    if (buffer.length > MAX_IMAGE_BYTES || totalBytes + buffer.length > MAX_TOTAL_IMAGE_BYTES) {
+      throw new Error("Xevra image request is too large");
+    }
+
+    const responseType = String(response.headers.get("content-type") || "")
+      .split(";", 1)[0]
+      .trim()
+      .toLowerCase();
+    const mimeType = declaredType || responseType;
+    if (!SUPPORTED_IMAGE_TYPES.has(mimeType)) continue;
+
+    inputs.push({
+      mimeType,
+      data: buffer.toString("base64"),
+    });
+    totalBytes += buffer.length;
+  }
+
+  return inputs;
+}
+
+async function callGemini({ message, voiceContext, history, replyContext, images = [] }) {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) throw new Error("GEMINI_API_KEY is not set");
 
@@ -184,12 +257,22 @@ async function callGemini({ message, voiceContext, history, replyContext }) {
     `ผู้ใช้พูดว่า: ${message}`,
   ].join("\n");
 
+  const userParts = [
+    ...images.map((image) => ({
+      inlineData: {
+        mimeType: image.mimeType,
+        data: image.data,
+      },
+    })),
+    { text: userContent },
+  ];
+
   const contents = [
     ...normalizeHistory(history).map((item) => ({
       role: item.role === "assistant" ? "model" : "user",
       parts: [{ text: item.content }],
     })),
-    { role: "user", parts: [{ text: userContent }] },
+    { role: "user", parts: userParts },
   ];
 
   const model = getGeminiModel();
@@ -242,11 +325,11 @@ async function callHttpEndpoint({ message, voiceContext, history }) {
   return cleanReply(data?.reply);
 }
 
-async function generateReply({ message, voiceContext, history, replyContext }) {
+async function generateReply({ message, voiceContext, history, replyContext, images }) {
   const provider = (process.env.XEVRA_LLM_PROVIDER || "gemini").trim().toLowerCase();
   if (provider === "http") return callHttpEndpoint({ message, voiceContext, history });
   if (provider !== "gemini") throw new Error(`Unsupported XEVRA_LLM_PROVIDER: ${provider}`);
-  return callGemini({ message, voiceContext, history, replyContext });
+  return callGemini({ message, voiceContext, history, replyContext, images });
 }
 
 function clearXevraConversation({ guildId, channelId, conversationId }) {
@@ -261,6 +344,7 @@ async function chatWithXevra({
   userId,
   conversationId,
   speakerName,
+  imageAttachments = [],
   userMessage,
   voiceContext,
   conversationHistory,
@@ -294,6 +378,10 @@ async function chatWithXevra({
   const messageForModel = safeSpeakerName
     ? `${safeSpeakerName}: ${message}`
     : message;
+  const provider = (process.env.XEVRA_LLM_PROVIDER || "gemini").trim().toLowerCase();
+  const images = provider === "gemini"
+    ? await downloadImageInputs(imageAttachments)
+    : [];
   inFlight.add(key);
   lastRequestAt.set(key, now);
 
@@ -303,6 +391,7 @@ async function chatWithXevra({
       voiceContext,
       history,
       replyContext,
+      images,
     });
     const nextHistory = [...history, { role: "user", content: messageForModel }];
     if (reply) nextHistory.push({ role: "assistant", content: reply });
