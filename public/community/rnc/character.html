@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171616">
+  <link rel="icon" type="image/png" href="/assets/RNCelement/Number%20Star.png">
+  <title>Character File | Reverse : Noir Chronicle</title>
+  <script>
+    try {
+      const galleryEntry = sessionStorage.getItem("rnc-gallery-entry");
+      const galleryVisual = sessionStorage.getItem("rnc-gallery-entry-visual");
+      sessionStorage.removeItem("rnc-gallery-entry");
+      sessionStorage.removeItem("rnc-gallery-entry-visual");
+      if (galleryEntry === new URLSearchParams(location.search).get("id")) {
+        document.documentElement.classList.add("from-gallery");
+        const visual = galleryVisual && JSON.parse(galleryVisual);
+        if (visual && visual.id === galleryEntry && visual.image !== "none"
+          && [visual.left, visual.top, visual.width, visual.height].every(Number.isFinite)) {
+          const root = document.documentElement;
+          root.classList.add("has-arrival-art");
+          root.style.setProperty("--arrival-left", visual.left + "px");
+          root.style.setProperty("--arrival-top", visual.top + "px");
+          root.style.setProperty("--arrival-width", visual.width + "px");
+          root.style.setProperty("--arrival-height", visual.height + "px");
+          root.style.setProperty("--arrival-image", visual.image);
+          root.style.setProperty("--arrival-size", visual.size);
+          root.style.setProperty("--arrival-position", visual.position);
+          root.style.setProperty("--arrival-filter", visual.filter);
+          root.style.setProperty("--arrival-edge", visual.edge);
+          window.RNCGalleryArrival = visual;
+        }
+      }
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="/community/rnc/profiles.css">
+  <link rel="stylesheet" href="/community/rnc/character.css">
+  <script src="/community/rnc/character-data.js" defer></script>
+  <script src="/community/rnc/character.js" defer></script>
+</head>
+<body>
+  <main class="character-stage">
+    <article class="character-scene" id="characterScene">
+      <div class="scene-grain" aria-hidden="true"></div>
+      <div class="scene-portrait" id="scenePortrait" aria-hidden="true"><img class="scene-portrait-image" id="scenePortraitImage" alt="" hidden></div>
+      <div class="scene-shade" aria-hidden="true"></div>
+      <div class="scene-outline" aria-hidden="true">ARCHIVE<br>NO. <span id="fileNumber">001</span></div>
+
+      <header class="scene-toolbar">
+        <div class="toolbar-left">
+          <a href="/community/rnc" class="scene-icon" aria-label="กลับไปแกลเลอรี">◁</a>
+          <a href="/community/rnc" class="scene-icon" aria-label="ตัวละครทั้งหมด">▣</a>
+          <button class="scene-icon" type="button" data-panel="profile" aria-label="ข้อมูลตัวละคร">△</button>
+          <button class="scene-icon" type="button" data-panel="story" aria-label="ประวัติ">♧</button>
+          <a href="/community/rnc/labuu" class="scene-icon scene-word-icon" aria-label="Find the Labuu">L2D</a>
+        </div>
+        <div class="toolbar-right"><span>R:NC · CHARACTER FILE</span></div>
+      </header>
+
+      <section class="scene-left" aria-label="ข้อมูลตัวละครและค่าสถานะ">
+        <div class="arcana-seal"><img id="arcanaIcon" src="" alt=""></div>
+        <div class="identity-panel">
+          <p class="scene-stars" id="rankStars"></p>
+          <p class="identity-byname" id="characterByname"></p>
+          <h1 id="characterName"></h1>
+          <p class="identity-nickname" id="characterNickname"></p>
+          <p class="identity-era" id="characterEra"></p>
+        </div>
+        <div class="role-tags" id="roleTags"></div>
+        <div class="stat-head"><span>Base Stats</span><span class="stat-total" id="statTotal"></span></div>
+        <div class="stat-grid" id="statGrid"></div>
+        <p class="owner-line">CREATOR <span id="ownerName"></span></p>
+      </section>
+
+      <section class="scene-right" aria-label="รายละเอียดตัวละคร">
+        <div class="detail-crest">
+          <button class="medium-info-trigger" id="mediumBadge" type="button" data-detail-section="medium" aria-label="อธิบายอาวุธประจำตัว" aria-controls="detailInfoPanel">
+            <span class="medium-badge-name" id="mediumBadgeName">Medium</span>
+          </button>
+          <button class="skill-info-trigger" type="button" data-detail-section="ability" aria-label="อธิบาย Arcane Ability" aria-controls="detailInfoPanel">△</button>
+          <button class="skill-info-trigger" type="button" data-detail-section="limitations" aria-label="อธิบาย Limitations" aria-controls="detailInfoPanel">◬</button>
+          <div class="detail-info-panel" id="detailInfoPanel" role="tooltip" hidden>
+            <h2 id="mediumTooltipTitle">Medium</h2>
+            <div class="detail-info-scroll" tabindex="0" aria-label="รายละเอียดสกิลและอาวุธ">
+              <section class="detail-info-entry" data-detail-entry="medium">
+                <span class="detail-info-mark detail-info-mark-medium" aria-hidden="true">M</span>
+                <div><h3>[Medium]</h3><p id="mediumTooltipText"></p></div>
+              </section>
+              <section class="detail-info-entry" data-detail-entry="ability">
+                <span class="detail-info-mark" aria-hidden="true">△</span>
+                <div><h3>[Arcane Ability]</h3><p id="skillTooltipAbilityText"></p></div>
+              </section>
+              <section class="detail-info-entry" data-detail-entry="limitations">
+                <span class="detail-info-mark" aria-hidden="true">◬</span>
+                <div><h3>[Limitations]</h3><p id="skillTooltipLimitationsText"></p></div>
+              </section>
+            </div>
+          </div>
+        </div>
+        <div class="detail-cards" role="group" aria-label="Character skills">
+          <figure class="skill-card ultimate-skill-card" data-skill-card="2" role="img" aria-label="Ultimate skill">
+            <img class="skill-card-art" alt="" hidden><img class="skill-card-frame" src="/assets/RNCelement/Ult.png" alt="" aria-hidden="true"><figcaption>ULTIMATE</figcaption>
+          </figure>
+          <figure class="skill-card" data-skill-card="0" role="img" aria-label="Arcane Skill 1">
+            <img class="skill-card-art" alt="" hidden><img class="skill-card-frame" src="/assets/RNCelement/Arcane%20Skill.png" alt="" aria-hidden="true"><figcaption>ARCANE I</figcaption>
+          </figure>
+          <figure class="skill-card" data-skill-card="1" role="img" aria-label="Arcane Skill 2">
+            <img class="skill-card-art" alt="" hidden><img class="skill-card-frame" src="/assets/RNCelement/Arcane%20Skill.png" alt="" aria-hidden="true"><figcaption>ARCANE II</figcaption>
+          </figure>
+        </div>
+        <div class="panel-tabs" role="tablist" aria-label="หมวดข้อมูลตัวละคร">
+          <button type="button" role="tab" data-panel="profile" aria-selected="true">Profile</button>
+          <button type="button" role="tab" data-panel="story" aria-selected="false">Story</button>
+          <button type="button" role="tab" data-panel="contact" aria-selected="false">Contact</button>
+        </div>
+        <div class="detail-paper">
+          <section class="detail-pane" id="panel-profile" role="tabpanel">
+            <p class="paper-kicker">PERSONAL RECORD</p>
+            <p class="profile-quote" id="characterQuote"></p>
+            <div class="paper-rule"></div>
+            <dl class="identity-facts" id="identityFacts"></dl>
+            <div class="paper-rule"></div>
+            <h3>สิ่งที่ชอบ</h3><p id="likes"></p>
+            <h3>สิ่งที่ไม่ชอบ</h3><p id="dislikes"></p>
+            <h3>อุปนิสัย</h3><p id="personality"></p>
+          </section>
+          <section class="detail-pane" id="panel-story" role="tabpanel" hidden>
+            <p class="paper-kicker">PERSONAL HISTORY</p>
+            <h2>「 ประวัติส่วนตัว 」</h2>
+            <div class="paper-rule"></div>
+            <p class="story-text" id="history"></p>
+          </section>
+          <section class="detail-pane" id="panel-contact" role="tabpanel" hidden>
+            <p class="paper-kicker">CONTACT & OTHER</p>
+            <h2>「 Contact 」</h2>
+            <div class="paper-rule"></div>
+            <dl class="identity-facts" id="contactFacts"></dl>
+            <h3>ข้อมูลอื่น ๆ</h3><p id="other"></p>
+            <a class="edit-character" id="editCharacter" href="#" hidden>แก้ไขตัวละครของฉัน</a>
+          </section>
+        </div>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

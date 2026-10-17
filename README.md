@@ -44,6 +44,12 @@ Local dev (avoid conflicting with production on Render):
 $env:PORT=3001; npm start
 ```
 
+Community access uses Discord OAuth2. Set `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`,
+`DISCORD_REDIRECT_URI`, and `COMMUNITY_GUILD_ID` in `.env` (see `.env.example`). Register
+the exact redirect URI in the Discord Developer Portal. For local preview on port 3000,
+use `http://localhost:3000/auth/discord/callback`; use your deployed HTTPS URL for
+production. The Community link checks membership before serving RNC pages.
+
 Google TTS credentials: place `xevra-tts-functions-f5a8e0b7b1f1.json` in the project root, or set `GOOGLE_CREDENTIALS_JSON` env var (stringified JSON).
 
 ## Tech Stack

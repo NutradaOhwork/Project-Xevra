@@ -4,7 +4,8 @@
   "description": "Xevra — Discord bot for Thai/English keyboard layout correction, TTS, and community tools",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "preview:community": "node scripts/preview-community.js"
   },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",

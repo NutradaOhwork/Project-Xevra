@@ -1,12 +1,12 @@
 // rnc-game.js — Mini-game: Find the Labuu
-// ต้องการ: mx, my (global mouse coords จาก rnc.html)
+// ต้องการ: mx, my (global pointer coords จาก labuu.js)
 
 let labuuFound = 0;
 let labuuTimer = null;
 let labuuTimeLeft = 60;
 let labuuBehaviorIntervals = [];
 
-const GAME_TOP = 52;
+const GAME_TOP = 83;
 
 function gameArea() {
   return {
@@ -288,11 +288,9 @@ function restoreFromGame() {
   document.body.classList.remove("dark-mode");
   const tab       = document.getElementById("lamp-tab");
   const container = document.getElementById("lamp-container");
-  tab.classList.remove("scroll-hidden");
-  tab.classList.remove("open");
-  tab.classList.add("visible");
-  container.classList.remove("scroll-hidden");
-  container.classList.remove("revealed");
+  tab?.classList.remove("scroll-hidden", "open");
+  tab?.classList.add("visible");
+  container?.classList.remove("scroll-hidden", "revealed");
   labuuFound = 0;
 }
 

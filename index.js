@@ -7,6 +7,7 @@ const {
   SlashCommandBuilder,
 } = require("discord.js");
 const { detectAndConvert } = require("./services/keyboard");
+const { createCommunityAuth } = require("./services/community-auth");
 const { parseAndExecute } = require("./services/commands");
 const { synthesize, setVoice, listVoices } = require("./services/tts");
 const {
@@ -672,7 +673,18 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
+const communityAuth = createCommunityAuth();
 http.createServer((req, res) => {
+  let pathname;
+  try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
+  catch { res.writeHead(400); res.end(); return; }
+  if (communityAuth.shouldHandle(req, pathname)) {
+    communityAuth.handle(req, res, pathname).catch(() => {
+      if (!res.headersSent) res.writeHead(500);
+      res.end();
+    });
+    return;
+  }
   if (req.method === "POST" && req.url === "/api/convert") {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
@@ -719,11 +731,9 @@ http.createServer((req, res) => {
       res.end(data);
     });
   } else {
-    const page = req.url === "/about" ? "about.html"
-               : req.url === "/how-to-use" ? "how-to-use.html"
-               : req.url === "/community" ? "community.html"
-               : req.url === "/community/rnc" ? "community/rnc.html"
-               : req.url === "/community/rnc/create" ? "community/rnc/create.html"
+    const routePath = req.url.split("?")[0];
+    const page = routePath === "/about" ? "about.html"
+               : routePath === "/how-to-use" ? "how-to-use.html"
                : "index.html";
     const file = path.join(__dirname, "public", page);
     fs.readFile(file, (err, data) => {

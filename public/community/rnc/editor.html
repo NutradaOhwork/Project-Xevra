@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171616">
+  <link rel="icon" type="image/png" href="/assets/RNCelement/Number%20Star.png">
+  <title>Add Character Slot | Reverse : Noir Chronicle</title>
+  <link rel="stylesheet" href="/community/rnc/profiles.css">
+  <link rel="stylesheet" href="/community/rnc/editor.css">
+  <script src="/community/rnc/character-data.js" defer></script>
+  <script src="/community/rnc/editor.js" defer></script>
+</head>
+<body>
+  <nav class="top-nav" aria-label="เมนูหลัก">
+    <a class="community-brand" href="/community/rnc" aria-label="RNC - Reverse : Noir Chronicle"><span class="brand-copy"><strong>RNC</strong><span class="brand-subtitle">&mdash; Reverse : Noir Chronicle</span></span></a>
+    <div class="top-links">
+      <a href="/community/rnc">Character Gallery</a>
+      <a class="hide-small" href="https://docs.google.com/document/d/1yL9UAzhE4H2L6t0bjRZRbtq90enrofSSXoSLqfeIWaA/edit?usp=sharing" target="_blank" rel="noopener noreferrer">WORLD</a>
+      <button class="hide-small community-trigger" type="button" data-community-open aria-haspopup="dialog" aria-controls="communityAnnouncement" aria-label="COMMUNITY" aria-expanded="false">COMMUNITY<span class="community-notification-mark" data-community-notification role="img" aria-label="New staff notice" hidden><img src="/assets/RNCelement/Number%20Star.png" alt=""></span></button>
+      <a class="labuu-nav-mark" href="/community/rnc/labuu" aria-label="Find the Labuu" title="Find the Labuu">!</a>
+    </div>
+  </nav>
+
+  <main class="editor-stage">
+    <form id="characterForm" class="editor-shell">
+      <aside class="editor-sidebar">
+        <a href="/community/rnc" class="editor-back">◁ &nbsp; กลับไปหน้าแกลเลอรี</a>
+        <p class="editor-kicker">CHARACTER RECORD · FIXED TEMPLATE</p>
+        <h1 id="editorHeading">Add Slot</h1>
+        <p class="editor-help">กรอกข้อมูลตามช่องของเทมเพลต R:NC แล้วดูผลในหน้าประวัติตัวละครแบบเต็ม</p>
+        <label class="portrait-preview" for="portraitFile"><span class="portrait-preview-art" id="portraitPreviewArt"></span><span>UPLOAD PORTRAIT</span></label>
+        <div class="portrait-controls">
+          <label class="portrait-file-action" for="portraitFile">เลือกรูปจากเครื่อง</label>
+          <input id="portraitFile" class="portrait-file-input" type="file" accept="image/png,image/jpeg,image/webp">
+          <button class="remove-portrait" id="removePortrait" type="button">เอารูปออก</button>
+          <button class="crop-portrait" id="cropPortrait" type="button" disabled>จัดภาพสำหรับ Gallery</button>
+          <small>รูปที่อัปโหลดจะเก็บในเบราว์เซอร์นี้</small>
+        </div>
+        <nav class="editor-sections" aria-label="หมวดข้อมูล">
+          <a href="#identity">01 &nbsp; ข้อมูลพื้นฐาน</a>
+          <a href="#stats">02 &nbsp; ค่าสถานะ</a>
+          <a href="#medium">03 &nbsp; Character Skills</a>
+          <a href="#personality">04 &nbsp; ความชอบและอุปนิสัย</a>
+          <a href="#history">05 &nbsp; ประวัติส่วนตัว</a>
+          <a href="#contact">06 &nbsp; ข้อมูลติดต่อ</a>
+        </nav>
+        <p class="editor-storage-note">ภาพและข้อมูลในหน้านี้เป็นข้อมูลจำลองที่บันทึกในเครื่องของคุณเท่านั้น</p>
+      </aside>
+
+      <div class="editor-form-content">
+        <header class="editor-form-header"><span>Reverse : Noir Chronicle</span><span id="editorMode">NEW CHARACTER FILE</span></header>
+        <section class="editor-section" id="identity">
+          <div class="section-heading"><span>01</span><div><p>Identity</p><h2>ข้อมูลพื้นฐาน</h2></div></div>
+          <div class="form-grid">
+            <label class="wide"><span>Name – Surname <strong>*</strong></span><input name="name" required maxlength="80" placeholder="ชื่อ – นามสกุลของตัวละคร"></label>
+            <label>Nickname<input name="nickname" maxlength="60" placeholder="ชื่อเล่น"></label>
+            <label>Era<span class="era-input"><span class="era-prefix" aria-hidden="true">Era -</span><input name="era" type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="0000" title="กรอกตัวเลข 4 หลัก"></span></label>
+            <label class="wide">คำโปรย<textarea name="quote" rows="4" maxlength="1000" placeholder="คำโปรยของตัวละคร"></textarea></label>
+            <label>Age<input name="age" maxlength="45" placeholder="อายุ"></label>
+            <label>Gender<select name="gender"><option value="">เลือกเพศ</option><option value="ชาย">ชาย</option><option value="หญิง">หญิง</option><option value="อื่น ๆ">อื่น ๆ</option><option value="ไม่ระบุ">ไม่ระบุ</option></select></label>
+            <label>Nationality<input name="nationality" maxlength="80" placeholder="สัญชาติ"></label>
+            <label>Height / Weight<input name="heightWeight" maxlength="80" placeholder="ส่วนสูง / น้ำหนัก"></label>
+            <label>Race<select name="race" required><option value="">เลือกเผ่าพันธุ์</option><option value="Pure blood">Pure blood</option><option value="The Mixed">The Mixed</option><option value="The Awaken">The Awaken</option><option value="The Cursed">The Cursed</option><option value="Human">Human</option></select></label>
+            <label>Position<select name="position"><option value="">เลือกตำแหน่ง</option><option value="Timekeeper">Timekeeper</option><option value="Researcher">Researcher</option><option value="Medic">Medic</option><option value="Intern">Intern</option></select></label>
+            <div class="form-subheading">การแสดงผลในคลังตัวละคร <small>ข้อมูลเสริมสำหรับหน้าแกลเลอรี</small></div>
+            <label class="wide">สมญา / คำโปรยบนการ์ด (ไม่บังคับ)<input name="byname" maxlength="80" placeholder="เช่น The Pale Witness"></label>
+            <fieldset class="arcana-picker">
+              <legend>ธาตุ / Arcana</legend>
+              <div class="arcana-options">
+                <label class="arcana-option"><input type="radio" name="arcana" value="SPIRIT" checked><img src="/assets/RNCelement/Spirit%20Full.png" alt=""><span>Spirit</span></label>
+                <label class="arcana-option"><input type="radio" name="arcana" value="BEAST"><img src="/assets/RNCelement/Beast%20Full.png" alt=""><span>Beast</span></label>
+                <label class="arcana-option"><input type="radio" name="arcana" value="PLANT"><img src="/assets/RNCelement/Plant%20Full.png" alt=""><span>Plant</span></label>
+                <label class="arcana-option"><input type="radio" name="arcana" value="STAR"><img src="/assets/RNCelement/Star%20Full.png" alt=""><span>Star</span></label>
+                <label class="arcana-option"><input type="radio" name="arcana" value="MINERAL"><img src="/assets/RNCelement/Mineral%20Full.png" alt=""><span>Mineral</span></label>
+                <label class="arcana-option"><input type="radio" name="arcana" value="INTELLECT"><img src="/assets/RNCelement/Intel%20Full.png" alt=""><span>Intellect</span></label>
+                <label class="arcana-option natural-option" hidden><input type="radio" name="arcana" value="NATURAL" disabled><img src="/assets/RNCelement/Neutral%20Full.png" alt=""><span>Natural</span></label>
+              </div>
+            </fieldset>
+          </div>
+        </section>
+
+        <section class="editor-section" id="stats">
+          <div class="section-heading"><span>02</span><div><p>Base Stats</p><h2>ค่าสถานะ</h2></div></div>
+          <p class="section-description">กรอก COR, MNF, RFX, SCR และ DEF ตามตัวละคร ยอดรวมจะคำนวณให้อัตโนมัติ</p>
+          <div class="stats-inputs">
+            <label>COR<input name="COR" type="number" min="0" step="1" value="0"></label>
+            <label>MNF<input name="MNF" type="number" min="0" step="1" value="0"></label>
+            <label>RFX<input name="RFX" type="number" min="0" step="1" value="0"></label>
+            <label>SCR<input name="SCR" type="number" min="0" step="1" value="0"></label>
+            <label>DEF<input name="DEF" type="number" min="0" step="1" value="0"></label>
+            <output id="statsTotal">TOTAL 0</output>
+          </div>
+        </section>
+
+        <section class="editor-section" id="medium">
+          <div class="section-heading"><span>03</span><div><p>CHARACTER SKILLS</p><h2>สกิลตัวละคร</h2></div></div>
+          <div class="skill-upload-grid" role="group" aria-label="Upload character skill images">
+            <div class="skill-upload-card">
+              <button class="skill-upload-preview" type="button" data-skill-upload-trigger="2" aria-label="เลือกภาพ Ultimate">
+                <img class="skill-upload-art" data-skill-editor-art="2" alt="" hidden>
+                <img class="skill-upload-frame" src="/assets/RNCelement/Ult.png" alt="" aria-hidden="true">
+                <span class="skill-upload-name">ULTIMATE</span>
+              </button>
+              <input class="skill-file-input" id="skillFile2" data-skill-editor-input="2" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="skill-remove" type="button" data-skill-editor-remove="2" aria-label="ลบภาพ Ultimate">ลบภาพ</button>
+            </div>
+            <div class="skill-upload-card">
+              <button class="skill-upload-preview" type="button" data-skill-upload-trigger="0" aria-label="เลือกภาพ Arcane Skill 1">
+                <img class="skill-upload-art" data-skill-editor-art="0" alt="" hidden>
+                <img class="skill-upload-frame" src="/assets/RNCelement/Arcane%20Skill.png" alt="" aria-hidden="true">
+                <span class="skill-upload-name">ARCANE SKILL I</span>
+              </button>
+              <input class="skill-file-input" id="skillFile0" data-skill-editor-input="0" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="skill-remove" type="button" data-skill-editor-remove="0" aria-label="ลบภาพ Arcane Skill 1">ลบภาพ</button>
+            </div>
+            <div class="skill-upload-card">
+              <button class="skill-upload-preview" type="button" data-skill-upload-trigger="1" aria-label="เลือกภาพ Arcane Skill 2">
+                <img class="skill-upload-art" data-skill-editor-art="1" alt="" hidden>
+                <img class="skill-upload-frame" src="/assets/RNCelement/Arcane%20Skill.png" alt="" aria-hidden="true">
+                <span class="skill-upload-name">ARCANE SKILL II</span>
+              </button>
+              <input class="skill-file-input" id="skillFile1" data-skill-editor-input="1" type="file" accept="image/png,image/jpeg,image/webp">
+              <button class="skill-remove" type="button" data-skill-editor-remove="1" aria-label="ลบภาพ Arcane Skill 2">ลบภาพ</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <label class="wide">ชื่อ Medium<input name="mediumName" maxlength="120" placeholder="เช่น Display Unit 「 Cathode Ray Terminal 」"></label>
+            <label class="wide">รายละเอียด Medium<textarea name="mediumDescription" rows="3" placeholder="Medium ของตัวละครคืออะไร"></textarea></label>
+            <label class="wide">ความสามารถ<textarea name="abilityDescription" rows="5" placeholder="อธิบายการใช้ความสามารถอาร์เคนัม"></textarea></label>
+            <label class="wide">ข้อจำกัด<textarea name="limitations" rows="3" placeholder="เงื่อนไขหรือข้อจำกัดของความสามารถ"></textarea></label>
+          </div>
+        </section>
+
+        <section class="editor-section" id="personality">
+          <div class="section-heading"><span>04</span><div><p>Personal Record</p><h2>ความชอบและอุปนิสัย</h2></div></div>
+          <div class="form-grid">
+            <label class="wide">สิ่งที่ชอบ<textarea name="likes" rows="3"></textarea></label>
+            <label class="wide">สิ่งที่ไม่ชอบ<textarea name="dislikes" rows="3"></textarea></label>
+            <label class="wide">อุปนิสัย<textarea name="personality" rows="5"></textarea></label>
+          </div>
+        </section>
+
+        <section class="editor-section" id="history">
+          <div class="section-heading"><span>05</span><div><p>Personal History</p><h2>「 ประวัติส่วนตัว 」</h2></div></div>
+          <div class="form-grid">
+            <label class="wide">เรื่องราวของตัวละคร<textarea name="history" rows="12" placeholder="เล่าเรื่องราวความเป็นมาของตัวละคร"></textarea></label>
+          </div>
+        </section>
+
+        <section class="editor-section" id="contact">
+          <div class="section-heading"><span>06</span><div><p>Contact & Other</p><h2>ข้อมูลติดต่อ</h2></div></div>
+          <div class="form-grid">
+            <label>สายการเล่น<input name="playstyle" maxlength="80" placeholder="เช่น Support / NPC"></label>
+            <label>สถานะ<input name="status" maxlength="80" placeholder="สถานะตัวละคร"></label>
+            <label>ช่องทางติดต่อ<input name="contact" maxlength="160" placeholder="ช่องทางที่สะดวก"></label>
+            <label>Discord<input name="discord" maxlength="80" placeholder="ชื่อ Discord สำหรับติดต่อ"></label>
+            <label class="wide">ข้อมูลอื่น ๆ<textarea name="other" rows="7"></textarea></label>
+          </div>
+        </section>
+        <div class="editor-actions"><p id="saveError" role="alert" hidden></p><a href="/community/rnc">ยกเลิก</a><button id="saveCharacter" type="submit">ลงทะเบียน</button></div>
+      </div>
+    </form>
+  </main>
+  <dialog class="crop-dialog" id="cropDialog" aria-labelledby="cropTitle">
+    <div class="crop-header"><div><p>GALLERY IMAGE</p><h2 id="cropTitle">จัดภาพสำหรับ Gallery</h2></div><button id="closeCrop" type="button" aria-label="ปิดหน้าครอป">×</button></div>
+    <p class="crop-help">ลากรูปเพื่อจัดตำแหน่ง แล้วปรับขนาดให้พอดีกับการ์ด รูปเต็มยังใช้บนหน้าตัวละคร</p>
+    <div class="crop-frame"><canvas id="cropCanvas" width="308" height="712" aria-label="ตัวอย่างภาพบนการ์ด"></canvas></div>
+    <label class="crop-zoom">Zoom <input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1"></label>
+    <div class="crop-actions"><button id="cancelCrop" type="button">ยกเลิก</button><button id="applyCrop" type="button">ใช้ภาพนี้</button></div>
+  </dialog>
+  <dialog class="community-dialog" id="communityAnnouncement" aria-labelledby="communityDialogTitle" data-notice-unread="false" data-notice-id="latest">
+    <div class="community-dialog-shell">
+      <header class="community-dialog-header">
+        <div>
+          <p class="community-eyebrow">RNC / COMMUNITY NOTICE</p>
+          <h2 id="communityDialogTitle">Latest Staff Notice</h2>
+        </div>
+        <button class="community-dialog-close" type="button" data-community-close aria-label="Close announcements">&times;</button>
+      </header>
+      <div class="community-dialog-grid">
+        <section class="community-dialog-card" aria-label="Latest Staff Notice"><p class="card-kicker">LATEST FROM STAFF</p><p class="dialog-empty">No new staff announcements yet.</p></section>
+      </div>
+    </div>
+  </dialog>
+<script src="/community/rnc/community-popup.js" defer></script>
+</body>
+</html>
