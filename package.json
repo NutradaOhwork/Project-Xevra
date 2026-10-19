@@ -1,11 +1,10 @@
 {
   "name": "project-xevra",
   "version": "1.0.0",
-  "description": "Xevra — Discord bot for Thai/English keyboard layout correction, TTS, and community tools",
+  "description": "Xevra — Discord bot for Thai/English keyboard layout correction, TTS, and AI chat",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "preview:community": "node scripts/preview-community.js"
+    "start": "node index.js"
   },
   "dependencies": {
     "@discordjs/voice": "^0.19.2",

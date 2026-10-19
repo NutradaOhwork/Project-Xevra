@@ -7,7 +7,6 @@ const {
   SlashCommandBuilder,
 } = require("discord.js");
 const { detectAndConvert } = require("./services/keyboard");
-const { createCommunityAuth } = require("./services/community-auth");
 const { parseAndExecute } = require("./services/commands");
 const { synthesize, setVoice, listVoices } = require("./services/tts");
 const {
@@ -673,18 +672,7 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
-const communityAuth = createCommunityAuth();
 http.createServer((req, res) => {
-  let pathname;
-  try { pathname = decodeURIComponent(new URL(req.url, "http://localhost").pathname); }
-  catch { res.writeHead(400); res.end(); return; }
-  if (communityAuth.shouldHandle(req, pathname)) {
-    communityAuth.handle(req, res, pathname).catch(() => {
-      if (!res.headersSent) res.writeHead(500);
-      res.end();
-    });
-    return;
-  }
   if (req.method === "POST" && req.url === "/api/convert") {
     let body = "";
     req.on("data", (chunk) => (body += chunk));
