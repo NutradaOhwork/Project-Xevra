@@ -2,3 +2,7 @@ node_modules/
 .env
 google-credentials.json
 xevra-tts-functions-f5a8e0b7b1f1.json
+
+# Local work snapshots and QA artifacts
+.codex-staging/
+artifacts/
